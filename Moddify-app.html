@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-900">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moddify - Your Modded Car Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .hidden { display: none; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.75);
+            z-index: 40;
+        }
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="h-full text-gray-200 antialiased">
+
+    <!-- Auth View -->
+    <div id="auth-view" class="flex items-center justify-center min-h-full">
+        <div class="w-full max-w-md p-8 space-y-8 bg-gray-800 rounded-lg shadow-lg">
+            <div>
+                <h1 class="text-3xl font-bold text-center text-indigo-400">Moddify</h1>
+                <p class="mt-2 text-center text-sm text-gray-400">Sign in to showcase your build</p>
+            </div>
+             <div class="text-center">
+                <p>Connecting to the garage...</p>
+                <div class="mt-4 animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-400 mx-auto"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App View -->
+    <div id="app-view" class="hidden h-full">
+        <div class="flex flex-col h-full">
+            <!-- Header -->
+            <header class="bg-gray-800/80 backdrop-blur-sm shadow-lg sticky top-0 z-20">
+                <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="flex items-center justify-between h-16">
+                        <div class="flex items-center">
+                            <span class="text-2xl font-bold text-indigo-400">Moddify</span>
+                        </div>
+                        <div class="hidden md:block">
+                            <div class="ml-10 flex items-baseline space-x-4">
+                                <a href="#" id="nav-feed" class="nav-link bg-gray-900 text-white px-3 py-2 rounded-md text-sm font-medium">Feed</a>
+                                <a href="#" id="nav-garage" class="nav-link text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">My Garage</a>
+                                <a href="#" id="nav-advisor" class="nav-link text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Mod Advisor</a>
+                            </div>
+                        </div>
+                        <div class="flex items-center">
+                            <span id="user-id-display" class="text-xs text-gray-500 mr-4"></span>
+                            <button id="logout-button" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-md text-sm font-medium">Logout</button>
+                        </div>
+                        <div class="-mr-2 flex md:hidden">
+                            <button id="mobile-menu-button" type="button" class="bg-gray-800 inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white" aria-controls="mobile-menu" aria-expanded="false">
+                                <span class="sr-only">Open main menu</span>
+                                <svg class="block h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                                <svg class="hidden h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </div>
+                    </div>
+                </nav>
+                 <!-- Mobile menu, show/hide based on menu state. -->
+                <div class="md:hidden hidden" id="mobile-menu">
+                    <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                        <a href="#" id="mobile-nav-feed" class="nav-link bg-gray-900 text-white block px-3 py-2 rounded-md text-base font-medium">Feed</a>
+                        <a href="#" id="mobile-nav-garage" class="nav-link text-gray-300 hover:bg-gray-700 hover:text-white block px-3 py-2 rounded-md text-base font-medium">My Garage</a>
+                        <a href="#" id="mobile-nav-advisor" class="nav-link text-gray-300 hover:bg-gray-700 hover:text-white block px-3 py-2 rounded-md text-base font-medium">Mod Advisor</a>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto">
+                <!-- Feed View -->
+                <div id="feed-view" class="content-view container mx-auto p-4 sm:p-6 lg:p-8">
+                    <div class="max-w-2xl mx-auto">
+                        <!-- Create Post Form -->
+                        <div class="bg-gray-800 p-4 rounded-lg shadow-md mb-6">
+                            <h2 class="text-lg font-semibold mb-3">Showcase Your Build</h2>
+                            <form id="create-post-form">
+                                <textarea id="post-caption" class="w-full bg-gray-700 border border-gray-600 rounded-md p-2 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" rows="3" placeholder="What's new with your car?"></textarea>
+                                <input type="url" id="post-image-url" class="w-full mt-2 bg-gray-700 border border-gray-600 rounded-md p-2 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="https://your-car-image.com/photo.jpg" required>
+                                <div class="flex space-x-2 mt-3">
+                                    <button type="submit" class="flex-grow bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md transition duration-300">Post</button>
+                                    <button type="button" id="use-garage-image-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md transition duration-300">Use Garage Image</button>
+                                </div>
+                            </form>
+                        </div>
+                        <!-- Posts Feed -->
+                        <div id="posts-container" class="space-y-6">
+                            <!-- Posts will be injected here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- My Garage View -->
+                <div id="garage-view" class="content-view hidden container mx-auto p-4 sm:p-6 lg:p-8">
+                    <div class="max-w-2xl mx-auto bg-gray-800 p-6 rounded-lg shadow-md">
+                        <h2 class="text-2xl font-bold mb-4">My Garage</h2>
+                        <div id="garage-content">
+                            <!-- Car form or details will be injected here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mod Advisor View -->
+                <div id="advisor-view" class="content-view hidden container mx-auto p-4 sm:p-6 lg:p-8">
+                     <div class="max-w-2xl mx-auto">
+                        <div class="bg-gray-800 p-6 rounded-lg shadow-md">
+                            <h2 class="text-2xl font-bold mb-2">AI Mod Advisor</h2>
+                            <p class="text-sm text-gray-400 mb-4">Get AI-powered suggestions for your next mods.</p>
+                            <div id="advisor-content">
+                                <!-- Premium lock or advisor interface will be here -->
+                            </div>
+                        </div>
+                        <div id="advisor-results" class="mt-6">
+                            <!-- AI suggestions will be injected here -->
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <!-- Comments Modal -->
+    <div id="comments-modal" class="hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal w-full max-w-lg bg-gray-800 rounded-lg shadow-xl">
+             <div class="flex flex-col h-[80vh]">
+                <div class="flex justify-between items-center p-4 border-b border-gray-700">
+                    <h3 class="text-lg font-semibold">Comments</h3>
+                    <button id="close-comments-modal" class="text-gray-400 hover:text-white">&times;</button>
+                </div>
+                <div id="comments-list" class="flex-1 overflow-y-auto p-4 space-y-4">
+                    <!-- Comments will be injected here -->
+                </div>
+                <div class="p-4 border-t border-gray-700">
+                    <form id="comment-form">
+                        <input type="hidden" id="comment-post-id">
+                        <div class="flex space-x-2">
+                            <input id="comment-text" type="text" class="flex-1 bg-gray-700 border border-gray-600 rounded-md p-2 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Add a comment..." required>
+                            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md transition duration-300">Send</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signOut, signInWithCustomToken, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, serverTimestamp, query, updateDoc, arrayUnion, arrayRemove, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- App Configuration ---
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "AIza...", authDomain: "...", projectId: "..." };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'moddify-app';
+
+        // --- Firebase Initialization ---
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // --- App State ---
+        let currentUser = null;
+        let postsUnsubscribe = null;
+        let garageUnsubscribe = null;
+        let commentsUnsubscribe = null;
+        let currentUserCarData = null; // To store car data for other sections
+        
+        // --- UI Elements ---
+        const authView = document.getElementById('auth-view');
+        const appView = document.getElementById('app-view');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const logoutButton = document.getElementById('logout-button');
+        const views = document.querySelectorAll('.content-view');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        let authTimeoutId = null;
+
+        // --- Navigation ---
+        function showView(viewId) {
+            views.forEach(view => view.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+
+            navLinks.forEach(link => {
+                link.classList.remove('bg-gray-900', 'text-white');
+                link.classList.add('text-gray-300', 'hover:bg-gray-700');
+                if (link.id.includes(viewId.split('-')[0])) {
+                     link.classList.add('bg-gray-900', 'text-white');
+                     link.classList.remove('text-gray-300', 'hover:bg-gray-700');
+                }
+            });
+            mobileMenu.classList.add('hidden');
+        }
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const viewId = e.target.id.split('-')[1] + '-view';
+                showView(viewId);
+            });
+        });
+
+        mobileMenuButton.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        logoutButton.addEventListener('click', () => {
+            signOut(auth);
+        });
+
+        // --- Authentication ---
+        onAuthStateChanged(auth, (user) => {
+            if (authTimeoutId) clearTimeout(authTimeoutId); // Clear timeout on any auth state change
+
+            if (user) {
+                // User is signed in.
+                currentUser = user;
+                authView.classList.add('hidden');
+                appView.classList.remove('hidden');
+                userIdDisplay.textContent = `UID: ${user.uid}`;
+                showView('feed-view');
+                attachListeners();
+            } else {
+                // User is signed out.
+                currentUser = null;
+                appView.classList.add('hidden');
+                authView.classList.remove('hidden');
+                userIdDisplay.textContent = '';
+                detachListeners();
+            }
+        });
+        
+        // --- App Initialization Function ---
+        async function initializeAndSignIn() {
+            authTimeoutId = setTimeout(() => {
+                console.error("Authentication timed out.");
+                const authViewContent = document.querySelector('#auth-view > div');
+                if(authViewContent) {
+                    authViewContent.innerHTML = `
+                        <div>
+                             <h1 class="text-3xl font-bold text-center text-indigo-400">Moddify</h1>
+                             <p class="mt-4 text-center text-red-400">Connection Timed Out</p>
+                             <p class="mt-2 text-center text-sm text-gray-500">Could not connect. Please refresh the page.</p>
+                        </div>
+                    `;
+                }
+            }, 5000);
+
+            try {
+                if (!auth.currentUser) {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                }
+            } catch (error) {
+                if (authTimeoutId) clearTimeout(authTimeoutId);
+                console.error("Sign-in failed:", error);
+                const authViewContent = document.querySelector('#auth-view > div');
+                if(authViewContent) {
+                    authViewContent.innerHTML = `
+                        <div>
+                             <h1 class="text-3xl font-bold text-center text-indigo-400">Moddify</h1>
+                             <p class="mt-4 text-center text-red-400">Could not connect to the garage.</p>
+                             <p class="mt-2 text-center text-sm text-gray-500">Please check your connection and refresh the page.</p>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // --- Start the App ---
+        setPersistence(auth, inMemoryPersistence)
+            .then(() => {
+                initializeAndSignIn();
+            })
+            .catch((error) => {
+                console.error("Fatal Error: Could not set auth persistence.", error);
+            });
+        
+        // --- Firestore Listeners ---
+        function attachListeners() {
+            const postsCollectionPath = `/artifacts/${appId}/public/data/posts`;
+            const q = query(collection(db, postsCollectionPath), orderBy('timestamp', 'desc'));
+            postsUnsubscribe = onSnapshot(q, (snapshot) => {
+                const posts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderPosts(posts);
+            });
+            
+            const carDocPath = `/artifacts/${appId}/users/${currentUser.uid}/car/details`;
+            garageUnsubscribe = onSnapshot(doc(db, carDocPath), (docSnap) => {
+                 const carData = docSnap.exists() ? docSnap.data() : null;
+                 currentUserCarData = carData;
+                 renderGarage(carData);
+                 renderAdvisor(carData);
+            });
+        }
+        
+        function detachListeners() {
+            if (postsUnsubscribe) postsUnsubscribe();
+            if (garageUnsubscribe) garageUnsubscribe();
+            if (commentsUnsubscribe) commentsUnsubscribe();
+        }
+
+        // --- Feed Rendering & Logic ---
+        const postsContainer = document.getElementById('posts-container');
+        const createPostForm = document.getElementById('create-post-form');
+        
+        createPostForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const caption = document.getElementById('post-caption').value;
+            const imageUrl = document.getElementById('post-image-url').value;
+            if (!imageUrl) return;
+            await addDoc(collection(db, `/artifacts/${appId}/public/data/posts`), {
+                userId: currentUser.uid,
+                caption, imageUrl, likes: [], timestamp: serverTimestamp()
+            });
+            createPostForm.reset();
+        });
+
+        document.body.addEventListener('click', (e) => {
+            if (e.target.id === 'use-garage-image-btn') {
+                if (currentUserCarData && currentUserCarData.generatedImageUrl) {
+                    document.getElementById('post-image-url').value = currentUserCarData.generatedImageUrl;
+                } else {
+                    alert('No image found in your garage.');
+                }
+            }
+        });
+
+        function renderPosts(posts) {
+            if (!postsContainer) return;
+            postsContainer.innerHTML = posts.map(post => {
+                const isLiked = post.likes?.includes(currentUser.uid);
+                return `
+                <div class="bg-gray-800 rounded-lg shadow-md overflow-hidden">
+                    <div class="p-4"><p class="text-xs text-gray-400 truncate">Posted by: ${post.userId}</p></div>
+                    <img src="${post.imageUrl}" alt="Car photo" class="w-full h-auto object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/111827/374151?text=Image+Not+Found';">
+                    <div class="p-4">
+                        <p class="text-gray-300 mb-4">${post.caption}</p>
+                        <div class="flex items-center space-x-4">
+                             <button data-post-id="${post.id}" class="like-button flex items-center space-x-1 text-gray-400 hover:text-white">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ${isLiked ? 'text-red-500' : ''}" fill="${isLiked ? 'currentColor' : 'none'}" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 016.364 6.364L12 20.364l-7.682-7.682a4.5 4.5 0 010-6.364z" /></svg>
+                                <span>${post.likes?.length || 0}</span>
+                            </button>
+                            <button data-post-id="${post.id}" class="comment-button flex items-center space-x-1 text-gray-400 hover:text-white">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        
+        document.body.addEventListener('click', async (e) => {
+            const likeButton = e.target.closest('.like-button');
+            if (likeButton) {
+                const postId = likeButton.dataset.postId;
+                const postRef = doc(db, `/artifacts/${appId}/public/data/posts/${postId}`);
+                const postDoc = await getDoc(postRef);
+                if (postDoc.exists()) {
+                    const postData = postDoc.data();
+                    if (postData.likes?.includes(currentUser.uid)) {
+                        await updateDoc(postRef, { likes: arrayRemove(currentUser.uid) });
+                    } else {
+                        await updateDoc(postRef, { likes: arrayUnion(currentUser.uid) });
+                    }
+                }
+            }
+            const commentButton = e.target.closest('.comment-button');
+            if(commentButton) openCommentsModal(commentButton.dataset.postId);
+        });
+
+        const commentsModal = document.getElementById('comments-modal');
+        const closeCommentsModalBtn = document.getElementById('close-comments-modal');
+        const commentsList = document.getElementById('comments-list');
+        const commentForm = document.getElementById('comment-form');
+
+        async function openCommentsModal(postId) {
+            document.getElementById('comment-post-id').value = postId;
+            commentsModal.classList.remove('hidden');
+            const q = query(collection(db, `/artifacts/${appId}/public/data/posts/${postId}/comments`), orderBy('timestamp', 'asc'));
+            if (commentsUnsubscribe) commentsUnsubscribe();
+            commentsUnsubscribe = onSnapshot(q, (snapshot) => {
+                const comments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                commentsList.innerHTML = comments.length === 0 
+                    ? `<p class="text-gray-400 text-center">No comments yet.</p>`
+                    : comments.map(c => `<div class="bg-gray-700 p-3 rounded-lg"><p class="text-xs text-gray-400 truncate mb-1">${c.userId}</p><p class="text-sm">${c.text}</p></div>`).join('');
+            });
+        }
+        closeCommentsModalBtn.addEventListener('click', () => {
+            commentsModal.classList.add('hidden');
+            if (commentsUnsubscribe) commentsUnsubscribe();
+        });
+        commentForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const postId = document.getElementById('comment-post-id').value;
+            const text = document.getElementById('comment-text').value;
+            if (!text.trim()) return;
+            await addDoc(collection(db, `/artifacts/${appId}/public/data/posts/${postId}/comments`), {
+                userId: currentUser.uid, text, timestamp: serverTimestamp()
+            });
+            commentForm.reset();
+        });
+
+        const garageContent = document.getElementById('garage-content');
+        function renderGarage(carData) {
+            const modsList = (carData?.mods || []).join(', ');
+            garageContent.innerHTML = `
+                <div class="mb-4">
+                    <div id="car-image-container" class="w-full h-64 bg-gray-700 rounded-lg flex items-center justify-center mb-2">
+                        <img id="car-image-preview" src="${carData?.generatedImageUrl || 'https://placehold.co/600x400/374151/9ca3af?text=Find+an+Image'}" class="w-full h-full object-contain rounded-lg" onerror="this.onerror=null;this.src='https://placehold.co/600x400/374151/9ca3af?text=Image+Not+Found';">
+                        <div id="image-loader" class="hidden text-center">
+                            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-400 mx-auto"></div>
+                            <p class="mt-2 text-sm text-gray-400">Finding your car...</p>
+                        </div>
+                    </div>
+                </div>
+                <form id="car-details-form">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <input name="make" class="form-input" placeholder="Make (e.g., BMW)" value="${carData?.make || ''}" required>
+                        <input name="model" class="form-input" placeholder="Model (e.g., M3)" value="${carData?.model || ''}" required>
+                        <input name="year" type="number" class="form-input" placeholder="Year (e.g., 2021)" value="${carData?.year || ''}" required>
+                        <input name="bhp" type="number" class="form-input" placeholder="Current BHP" value="${carData?.bhp || ''}" required>
+                        <input name="stage" class="form-input" placeholder="Tune Stage" value="${carData?.stage || ''}" required>
+                        <input name="color" class="form-input" placeholder="Color" value="${carData?.color || ''}">
+                        <div class="md:col-span-2">
+                            <button type="button" id="find-image-btn" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-md mb-4">Find Car Image</button>
+                        </div>
+                        <div class="md:col-span-2">
+                             <div class="flex items-center space-x-2">
+                                <input id="dvla-input" class="form-input flex-grow" placeholder="Vehicle Reg (e.g., AB12 CDE)">
+                                <button type="button" id="dvla-lookup" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md">Lookup</button>
+                            </div>
+                        </div>
+                        <textarea name="mods" class="md:col-span-2 form-input" rows="3" placeholder="List mods, separated by commas...">${modsList}</textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md">Save Car Details</button>
+                </form>
+            `;
+            document.getElementById('car-details-form').addEventListener('submit', saveCarDetails);
+            document.getElementById('find-image-btn').addEventListener('click', findCarImage);
+            document.getElementById('dvla-lookup').addEventListener('click', dvlaLookup);
+        }
+        
+        async function saveCarDetails(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const carData = {
+                make: formData.get('make'), model: formData.get('model'),
+                year: parseInt(formData.get('year')), bhp: parseInt(formData.get('bhp')),
+                stage: formData.get('stage'), color: formData.get('color'),
+                mods: formData.get('mods').split(',').map(mod => mod.trim()).filter(Boolean),
+            };
+            await setDoc(doc(db, `/artifacts/${appId}/users/${currentUser.uid}/car/details`), carData, { merge: true });
+            alert('Your car details have been saved!');
+        }
+
+        async function dvlaLookup() {
+             const regInput = document.getElementById('dvla-input');
+             const reg = regInput.value.replace(/\s/g, '').toUpperCase();
+             const lookupButton = document.getElementById('dvla-lookup');
+
+             if (!reg) {
+                 alert('Please enter a vehicle registration number.');
+                 return;
+             }
+
+             lookupButton.disabled = true;
+             lookupButton.textContent = '...';
+
+             const proxyApiUrl = '/.netlify/functions/dvla-lookup';
+             
+             try {
+                const response = await fetch(proxyApiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ registrationNumber: reg })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.title || 'Vehicle not found.');
+                
+                document.querySelector('input[name="make"]').value = data.make || '';
+                document.querySelector('input[name="year"]').value = data.yearOfManufacture || '';
+                document.querySelector('input[name="color"]').value = data.colour || '';
+
+                alert('Vehicle data populated! Please enter the model manually.');
+                document.querySelector('input[name="model"]').focus();
+
+             } catch (error) {
+                console.error("DVLA lookup failed:", error);
+                alert(`Lookup failed: ${error.message}`);
+             } finally {
+                lookupButton.disabled = false;
+                lookupButton.textContent = 'Lookup';
+             }
+        }
+
+        async function findCarImage() {
+            const make = document.querySelector('input[name="make"]').value.toLowerCase();
+            const model = document.querySelector('input[name="model"]').value.toLowerCase();
+            const year = document.querySelector('input[name="year"]').value;
+            const color = document.querySelector('input[name="color"]').value.toLowerCase();
+            if (!make || !model || !year) {
+                alert('Please fill in Make, Model, and Year to find an image.');
+                return;
+            }
+            const imagePreview = document.getElementById('car-image-preview');
+            const imageLoader = document.getElementById('image-loader');
+            imagePreview.classList.add('hidden');
+            imageLoader.classList.remove('hidden');
+
+            const customerKey = "usermadedemo";
+            let primaryUrl = `https://cdn.imagin.studio/getimage?customer=${customerKey}&make=${make}&modelFamily=${model}&modelYear=${year}&angle=23`;
+            if (color) primaryUrl += `&paintDescription=${color}`;
+            const fallbackUrl = `https://cdn.imagin.studio/getimage?customer=${customerKey}&make=${make}&modelFamily=${model}&modelYear=${year}&angle=01`;
+
+            const saveImageUrl = async (url) => await setDoc(doc(db, `/artifacts/${appId}/users/${currentUser.uid}/car/details`), { generatedImageUrl: url }, { merge: true });
+            const hideLoader = () => {
+                imagePreview.classList.remove('hidden');
+                imageLoader.classList.add('hidden');
+            };
+            imagePreview.onload = () => { saveImageUrl(imagePreview.src); hideLoader(); };
+            imagePreview.onerror = () => {
+                imagePreview.onerror = () => {
+                    imagePreview.src = 'https://placehold.co/600x400/374151/9ca3af?text=Not+Found';
+                    hideLoader();
+                };
+                imagePreview.src = fallbackUrl;
+            };
+            imagePreview.src = primaryUrl;
+        }
+
+        const advisorContent = document.getElementById('advisor-content');
+        const advisorResults = document.getElementById('advisor-results');
+        let isPremium = false;
+
+        function renderAdvisor(carData) {
+            if (!carData) {
+                advisorContent.innerHTML = `<p class="text-center text-gray-400">Add car details in 'My Garage' to use the Mod Advisor.</p>`;
+                return;
+            }
+            if (!isPremium) {
+                advisorContent.innerHTML = `
+                    <div class="text-center p-4 bg-gray-700/50 rounded-lg">
+                        <h3 class="text-lg font-semibold text-amber-400">Unlock Premium</h3>
+                        <button id="go-premium-btn" class="mt-2 bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold py-2 px-6 rounded-md">Go Premium</button>
+                    </div>`;
+                document.getElementById('go-premium-btn').addEventListener('click', () => {
+                    isPremium = true;
+                    renderAdvisor(carData);
+                });
+            } else {
+                advisorContent.innerHTML = `
+                    <div class="mb-4">
+                        <h3 class="font-semibold">${carData.year} ${carData.make} ${carData.model}</h3>
+                        <p class="text-sm text-gray-400">Current state: ${carData.bhp} BHP / ${carData.stage}</p>
+                    </div>
+                    <button id="get-suggestions-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md">Get Suggestions</button>
+                `;
+                document.getElementById('get-suggestions-btn').addEventListener('click', () => getModSuggestions(carData));
+            }
+        }
+
+        async function getModSuggestions(carData) {
+            advisorResults.innerHTML = `<div class="text-center"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-400 mx-auto"></div><p class="mt-2">Analyzing...</p></div>`;
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const systemPrompt = `You are an expert car mechanic specializing in performance modifications. Provide a list of the next logical modifications for a user's car to reach the next performance 'stage'. Provide clear, actionable suggestions with realistic estimated BHP gains.`;
+            const userQuery = `My car is a ${carData.year} ${carData.make} ${carData.model}. Current BHP: ${carData.bhp}, Stage: ${carData.stage}, Mods: ${carData.mods.join(', ')}. What are the next 3-5 mods I need?`;
+            const payload = {
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ parts: [{ text: userQuery }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: { type: "OBJECT", properties: { "next_stage_name": { "type": "STRING" }, "suggestions": { type: "ARRAY", items: { type: "OBJECT", properties: { "part": { "type": "STRING" }, "reason": { "type": "STRING" }, "estimated_bhp_gain": { "type": "NUMBER" } }, required: ["part", "reason", "estimated_bhp_gain"] } }, "summary": { "type": "STRING" } }, required: ["next_stage_name", "suggestions", "summary"] }
+                }
+            };
+            try {
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) throw new Error(`API call failed`);
+                const result = await response.json();
+                const suggestions = JSON.parse(result.candidates[0].content.parts[0].text);
+                renderSuggestions(suggestions);
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                advisorResults.innerHTML = `<div class="bg-red-900/50 border border-red-500 text-red-300 p-4 rounded-lg"><p>Could not generate suggestions.</p></div>`;
+            }
+        }
+        
+        function renderSuggestions(data) {
+            let totalGain = data.suggestions.reduce((sum, s) => sum + s.estimated_bhp_gain, 0);
+            advisorResults.innerHTML = `
+                <h3 class="text-xl font-bold mb-3">Recommendation for: ${data.next_stage_name}</h3>
+                <div class="space-y-4">
+                    ${data.suggestions.map(s => `<div class="bg-gray-700 p-4 rounded-lg"><div class="flex justify-between items-center"><h4 class="font-semibold text-indigo-300">${s.part}</h4><span class="font-bold text-green-400">+${s.estimated_bhp_gain} BHP</span></div><p class="text-sm text-gray-400 mt-1">${s.reason}</p></div>`).join('')}
+                </div>
+                <div class="mt-6 bg-gray-900 p-4 rounded-lg"><p class="font-semibold">${data.summary}</p><p class="text-lg font-bold text-green-400 mt-2">Total Estimated Gain: ~${totalGain} BHP</p></div>`;
+        }
+        const style = document.createElement('style');
+        style.textContent = `.form-input { width: 100%; background-color: #374151; border: 1px solid #4b5563; border-radius: 0.375rem; padding: 0.5rem; font-size: 0.875rem; color: #d1d5db; } .form-input::placeholder { color: #9ca3af; } .form-input:focus { outline: none; box-shadow: 0 0 0 2px #6366f1; }`;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
+
